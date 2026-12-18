@@ -17,8 +17,9 @@ import (
 
 // Scopes requested. offline_access is required to receive a refresh token.
 // Files.Read.All is needed to download files shared in chats; Files.ReadWrite
-// to upload files to the user's OneDrive and share them in chats.
-const graphScopes = "https://graph.microsoft.com/Chat.Read https://graph.microsoft.com/ChatMessage.Send https://graph.microsoft.com/Files.Read.All https://graph.microsoft.com/Files.ReadWrite offline_access"
+// to upload files to the user's OneDrive and share them in chats. Chat.Create
+// creates project chats; ChatMember.ReadWrite adds members and leaves chats.
+const graphScopes = "https://graph.microsoft.com/Chat.Read https://graph.microsoft.com/Chat.Create https://graph.microsoft.com/ChatMember.ReadWrite https://graph.microsoft.com/ChatMessage.Send https://graph.microsoft.com/Files.Read.All https://graph.microsoft.com/Files.ReadWrite offline_access"
 
 type deviceCodeResponse struct {
 	DeviceCode      string `json:"device_code"`

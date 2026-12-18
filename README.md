@@ -13,7 +13,7 @@
 
 A command-line client for Microsoft Teams. List chats, send messages and files, read replies and react to them from your terminal. No frills, does one thing well.
 
-> **Agent-optimized Teams connector.** Every command runs non-interactively once you're logged in, takes chat aliases, accepts messages on stdin, sends files and emoji reactions, offers `--json` output for `chats` and `replies`, and gives error messages that say what to do next, so AI agents and scripts can use Teams as easily as people can.
+> **Agent-optimized Teams connector.** Every command runs non-interactively once you're logged in, takes chat aliases, accepts messages on stdin, sends files and emoji reactions, creates project chats for agents to work in, offers `--json` output for `chats` and `replies`, and gives error messages that say what to do next, so AI agents and scripts can use Teams as easily as people can.
 
 ## Prerequisites
 
@@ -42,13 +42,15 @@ tcli talks to Microsoft Graph, which requires an app registration in your tenant
 3. On the app's **Overview** page, copy the **Application (client) ID** and **Directory (tenant) ID** — you'll need both in step 3.
 4. Go to **API permissions > Add a permission > Microsoft Graph > Delegated permissions** and add:
    - `Chat.Read`
+   - `Chat.Create` — lets `tcli chats create` create project chats
+   - `ChatMember.ReadWrite` — lets `tcli chats add` and `tcli chats leave` change who is in a chat. **Requires admin consent** (step 6).
    - `ChatMessage.Send`
    - `Files.Read.All` — lets `tcli replies --download` fetch files shared in chats
    - `Files.ReadWrite` — lets `tcli send --file` upload files to your OneDrive and share them with the chat
 
    Keep the default `User.Read` permission — `tcli replies` needs it.
 5. Go to **Authentication**, find **Allow public client flows** (under *Advanced settings*), set it to **Yes**, and click **Save**. Device-code login fails without this.
-6. *(Only if your organisation blocks user consent)* back in **API permissions**, click **Grant admin consent**, or ask an admin to do it. Otherwise you'll simply be asked to consent the first time you log in.
+6. Back in **API permissions**, click **Grant admin consent**, or ask an admin (Cloud Application Administrator or Application Administrator) to do it. `ChatMember.ReadWrite` always needs this; until it's granted, `tcli login` fails for everyone using the app. The other permissions only need it if your organisation blocks user consent.
 
 ## 3. Configure
 
@@ -89,6 +91,27 @@ tcli chats
 tcli chats          # table: alias, chat ID, type, name
 tcli chats --json   # machine-readable output
 ```
+
+### Project chats
+
+Keep each piece of work in its own group chat instead of a personal DM. Create one with a topic and at least one other person from your tenant (everyone is an owner):
+
+```bash
+tcli chats create --topic "proj-x build" -m anna@example.com --alias proj-x
+tcli chats create --topic "proj-x build" -m anna@example.com -m ben@example.com \
+    --alias proj-x --message "Starting on the build fix" --announce anna-dm
+```
+
+The new chat's ID is printed (`--json` prints the chat). `--alias` saves it under an alias, `--message` posts a first message and `--announce` (repeatable) sends the chat ID to another chat, such as your DM with Anna, so her agent can save it with `tcli alias set`. Members see the chat in Teams once a message is posted in it. If a step after creating the chat fails, the error names the chat ID so you can carry on by hand.
+
+Add people later (they see the whole history), or leave when the work is done:
+
+```bash
+tcli chats add proj-x ben@example.com
+tcli chats leave proj-x     # removes you and the local alias
+```
+
+Leaving does not delete the chat: it and its history stay for the members who remain. Only a Teams administrator can delete a chat.
 
 ### Aliases
 
@@ -168,9 +191,9 @@ Existing files are never overwritten — a numeric suffix is added instead (`rep
 | Symptom | Fix |
 |---|---|
 | `AADSTS7000218: The request body must contain ... client_assertion or client_secret` | **Allow public client flows** is off — see step 2.5. |
-| `permission denied … Chat.Read, ChatMessage.Send, Files.Read.All and Files.ReadWrite …` | Add the permissions in step 2.4 (and grant admin consent if your org requires it), then run `tcli login` again. |
+| `permission denied … Chat.Read, Chat.Create, ChatMember.ReadWrite, ChatMessage.Send, Files.Read.All and Files.ReadWrite …` | Add the permissions in step 2.4 (and grant admin consent if your org requires it), then run `tcli login` again. |
 | `not logged in` / `session expired` | Run `tcli login`. |
-| `tcli needs a new permission (AADSTS65001 …)` after upgrading tcli | A new permission was added (most recently `Files.ReadWrite`). Add it as in step 2.4, then run `tcli login` again. |
+| `tcli needs a new permission (AADSTS65001 …)` after upgrading tcli | A new permission was added (most recently `Chat.Create` and `ChatMember.ReadWrite`). Add it as in step 2.4, then run `tcli login` again. |
 | A recipient can't open a file you sent | tcli prints a `could not share … with …` warning when that happens — usually an external member your organisation's sharing policy excludes. Share the file from OneDrive (Microsoft Teams Chat Files) manually. |
 | `rate limited by Graph API — retry in …` / `Graph API unavailable (HTTP 503) …` | Microsoft Graph is throttling you or briefly unavailable. tcli retries short waits (up to 60s) itself; for longer ones it stops and tells you how long to wait before running the command again. |
 | `tcli: command not found` | `~/.local/bin` is not on your `PATH` — see step 1. |
