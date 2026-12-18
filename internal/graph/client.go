@@ -200,7 +200,7 @@ func parseGraphError(resp *http.Response) error {
 		if parsed {
 			detail = fmt.Sprintf(" (%s: %s)", ge.Error.Code, ge.Error.Message)
 		}
-		return fmt.Errorf("permission denied%s — check the chat ID/alias and that Chat.Read, ChatMessage.Send, Files.Read.All and Files.ReadWrite are granted in your Azure app registration", detail)
+		return fmt.Errorf("permission denied%s — check the chat ID/alias and that Chat.Read, Chat.Create, ChatMember.ReadWrite, ChatMessage.Send, Files.Read.All and Files.ReadWrite are granted in your Azure app registration", detail)
 	case 404:
 		detail := ""
 		if parsed {

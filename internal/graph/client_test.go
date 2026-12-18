@@ -52,7 +52,7 @@ func TestParseGraphError(t *testing.T) {
 		{
 			name:       "403 without Graph body still returns permission hint",
 			resp:       makeResp(403, `nope`),
-			wantSubstr: "Chat.Read, ChatMessage.Send, Files.Read.All and Files.ReadWrite",
+			wantSubstr: "Chat.Read, Chat.Create, ChatMember.ReadWrite, ChatMessage.Send, Files.Read.All and Files.ReadWrite",
 		},
 		{
 			name:       "404 returns not found hint",
